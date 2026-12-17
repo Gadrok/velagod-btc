@@ -26,7 +26,7 @@ struct AboutView: View {
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
-                    Text("Belagov")
+                    Text("VelaGod")
                         .font(.system(.title, design: .rounded, weight: .bold))
                     Text("Versión \(AppInfo.version)")
                         .font(.footnote)

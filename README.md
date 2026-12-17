@@ -1,4 +1,4 @@
-# Belagov: cuándo comprar y cuándo vender Bitcoin según el dólar y la liquidez
+# VelaGod: cuándo comprar y cuándo vender Bitcoin según el dólar y la liquidez
 
 App de iOS (SwiftUI + Swift Charts, iOS 17 o posterior) que reproduce los gráficos DXY vs Bitcoin
 del hilo de @GustavoBolsa / @MengerMindOpnr, convierte el patrón en una señal de compra y añade

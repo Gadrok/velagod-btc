@@ -58,5 +58,5 @@ jobs:
           gh release delete dxybitcoin-latest --yes --cleanup-tag || true
           gh release create dxybitcoin-latest DXYBitcoin.ipa \
             --prerelease --target "${{ github.sha }}" \
-            --title "Belagov (última compilación)" \
+            --title "VelaGod (última compilación)" \
             --notes "IPA sin firmar. Instálalo con Sideloadly o AltStore, que lo firman con tu Apple ID. Commit ${{ github.sha }}."

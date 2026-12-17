@@ -63,7 +63,7 @@ struct OnboardingView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
         } title: {
-            "Bienvenido a Belagov"
+            "Bienvenido a VelaGod"
         } text: {
             "Te dice, al grano, si es buen momento para comprar Bitcoin, para vender o para esperar, según el dólar y la liquidez."
         }
@@ -126,7 +126,7 @@ struct OnboardingView: View {
         } title: {
             "Antes de empezar"
         } text: {
-            "Belagov es una herramienta de análisis personal. Se basa en una relación histórica con pocos ciclos que puede dejar de cumplirse. No es asesoramiento financiero: las decisiones de inversión son tuyas."
+            "VelaGod es una herramienta de análisis personal. Se basa en una relación histórica con pocos ciclos que puede dejar de cumplirse. No es asesoramiento financiero: las decisiones de inversión son tuyas."
         } extra: {
             Toggle(isOn: $understood) {
                 Text("He leído y entiendo que no es asesoramiento financiero")

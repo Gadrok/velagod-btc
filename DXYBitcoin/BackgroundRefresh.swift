@@ -166,7 +166,7 @@ enum SignalNotifier {
 
     /// Aviso de prueba, con unos segundos de retraso para poder salir de la app y verlo.
     static func sendTest() async {
-        await notify(title: "Aviso de prueba de Belagov",
+        await notify(title: "Aviso de prueba de VelaGod",
                      body: "Los avisos funcionan. Te escribiremos cuando cambie el veredicto de compra o de venta.",
                      delay: 5)
     }
