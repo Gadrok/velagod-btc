@@ -1,14 +1,21 @@
 import SwiftUI
+import UserNotifications
 
 struct SettingsView: View {
     @Environment(MarketStore.self) private var store
     @Environment(\.dismiss) private var dismiss
 
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @State private var draft = EngineParams()
+    @State private var notifStatus: UNAuthorizationStatus = .notDetermined
+    @State private var testSent = false
 
     var body: some View {
         NavigationStack {
             Form {
+                notificationsSection
+
                 Section {
                     VStack(alignment: .leading) {
                         Text("Dólar \"sube fuerte\": \(Fmt.pct(draft.strongDollarThreshold, signed: false)) en 26 semanas")
@@ -35,7 +42,7 @@ struct SettingsView: View {
                     Button("Restablecer valores por defecto") { draft = EngineParams() }
                 }
             }
-            .navigationTitle("Ajustes del modelo")
+            .navigationTitle("Ajustes")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -49,6 +56,72 @@ struct SettingsView: View {
                 }
             }
             .onAppear { draft = store.params }
+            .task { notifStatus = await SignalNotifier.authorizationStatus() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { Task { notifStatus = await SignalNotifier.authorizationStatus() } }
+            }
+            .scrollContentBackground(.hidden)
+            .background(M3.background)
+        }
+    }
+
+    // MARK: - Avisos
+
+    private var notificationsSection: some View {
+        Section {
+            HStack {
+                Label("Permiso", systemImage: "bell")
+                Spacer()
+                Text(statusText).foregroundStyle(statusColor).fontWeight(.medium)
+            }
+            switch notifStatus {
+            case .notDetermined:
+                Button("Activar avisos") {
+                    Task {
+                        _ = await SignalNotifier.requestPermission()
+                        notifStatus = await SignalNotifier.authorizationStatus()
+                    }
+                }
+            case .denied:
+                Button("Abrir Ajustes del iPhone") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
+            default:
+                Button {
+                    Task { await SignalNotifier.sendTest(); testSent = true }
+                } label: {
+                    Label(testSent ? "Enviado: llegará en 5 segundos" : "Enviar aviso de prueba",
+                          systemImage: testSent ? "checkmark" : "paperplane")
+                }
+                .disabled(testSent)
+            }
+            if let last = SignalNotifier.lastSent {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Último aviso").font(.caption).foregroundStyle(.secondary)
+                    Text(last.title).font(.subheadline)
+                    Text(last.date.formatted(.relative(presentation: .named))).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("Avisos")
+        } footer: {
+            Text("Recibirás un aviso cuando BTC entre o salga de la zona de compra, cuando se acerque a ella o cuando el dólar gire tras su rally. Cada tipo de aviso se envía como mucho una vez cada 3 días. Para que lleguen con la app cerrada, activa también Ajustes del iPhone › General › Actualización en segundo plano.")
+        }
+    }
+
+    private var statusText: String {
+        switch notifStatus {
+        case .authorized, .provisional, .ephemeral: return "Activados"
+        case .denied: return "Desactivados"
+        default: return "Sin decidir"
+        }
+    }
+
+    private var statusColor: Color {
+        switch notifStatus {
+        case .authorized, .provisional, .ephemeral: return BuyCall.buy.color
+        case .denied: return BuyCall.wait.color
+        default: return .secondary
         }
     }
 

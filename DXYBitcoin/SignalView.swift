@@ -4,68 +4,57 @@ struct SignalView: View {
     @Environment(MarketStore.self) private var store
 
     var body: some View {
-        List {
-            if !store.isOnline {
-                Label("Sin conexión a Internet. Se actualizará sola al volver la conexión.", systemImage: "wifi.slash")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            } else if let msg = store.errorMessage, store.result != nil {
-                Label(msg, systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
+        M3Screen {
+            StatusBanner()
             if let result = store.result, let row = result.latest, let comps = row.components {
                 let verdict = Verdict(score: comps.total, buyThreshold: result.params.buyThreshold)
 
-                Section {
+                M3Card {
                     ScoreHeader(score: comps.total, verdict: verdict, state: comps.dollarState, date: row.date)
-                        .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))
                 }
 
-                Section("Qué hacer") {
+                M3Card(title: "Qué hacer", systemImage: "arrow.forward.circle") {
                     Text(actionPlan(verdict: verdict, comps: comps, row: row))
                         .font(.callout)
                 }
 
-                Section {
+                M3Card(title: "Gatillos del patrón", systemImage: "checklist") {
                     ForEach(triggers(row: row), id: \.title) { t in
                         TriggerRow(trigger: t)
                     }
-                } header: {
-                    Text("Gatillos del patrón")
-                } footer: {
                     Text("El patrón del gráfico: compra cuando el dólar termina una subida fuerte y gira, con BTC ya castigado.")
+                        .font(.caption)
+                        .foregroundStyle(M3.onSurfaceVariant)
                 }
 
-                Section("Desglose de la puntuación") {
+                M3Card(title: "Desglose de la puntuación", systemImage: "chart.bar.xaxis") {
                     ComponentBar(title: "Giro del dólar", value: comps.dollarTurn, max: ScoreComponents.maxDollarTurn, color: Palette.dxy)
                     ComponentBar(title: "Caída de BTC desde máximos", value: comps.drawdown, max: ScoreComponents.maxDrawdown, color: Palette.btc)
                     ComponentBar(title: "Valoración (media 200 semanas)", value: comps.valuation, max: ScoreComponents.maxValuation, color: .purple)
                     ComponentBar(title: "Castigo en 26 semanas", value: comps.momentum, max: ScoreComponents.maxMomentum, color: .teal)
                 }
 
-                Section("Mercado") {
-                    LabeledContent("Bitcoin", value: Fmt.usd(row.btc))
-                    LabeledContent("DXY", value: Fmt.num(row.dxy))
-                    LabeledContent("DXY en 26 semanas", value: Fmt.pct(row.dxyChange26w))
-                    LabeledContent("BTC en 26 semanas", value: Fmt.pct(row.btcChange26w))
-                    LabeledContent("BTC bajo su máximo", value: Fmt.pct(-row.btcDrawdown))
+                M3Card(title: "Mercado", systemImage: "dollarsign.circle") {
+                    InfoRow(label: "Bitcoin", value: Fmt.usd(row.btc))
+                    InfoRow(label: "DXY", value: Fmt.num(row.dxy))
+                    InfoRow(label: "DXY en 26 semanas", value: Fmt.pct(row.dxyChange26w))
+                    InfoRow(label: "BTC en 26 semanas", value: Fmt.pct(row.btcChange26w))
+                    InfoRow(label: "BTC bajo su máximo", value: Fmt.pct(-row.btcDrawdown))
                     if let c = result.correlation52w {
-                        LabeledContent("Correlación DXY/BTC (52 s)", value: Fmt.num(c))
+                        InfoRow(label: "Correlación DXY/BTC (52 s)", value: Fmt.num(c))
                     }
                     if let d = store.lastUpdated {
-                        LabeledContent("Actualizado", value: d.formatted(.relative(presentation: .named)))
+                        InfoRow(label: "Actualizado", value: d.formatted(.relative(presentation: .named)))
                     }
                 }
 
-                Section {
-                    Text("Herramienta de análisis personal basada en una correlación histórica, que puede dejar de cumplirse. No es asesoramiento financiero. Datos semanales de Yahoo Finance (DX-Y.NYB y BTC-USD); la última semana está en curso.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Text("Herramienta de análisis personal basada en una correlación histórica, que puede dejar de cumplirse. No es asesoramiento financiero. Datos semanales de Yahoo Finance (DX-Y.NYB y BTC-USD); la última semana está en curso.")
+                    .font(.caption)
+                    .foregroundStyle(M3.onSurfaceVariant)
+                    .padding(.horizontal, 4)
             }
         }
-        .navigationTitle("Punto de compra BTC")
+        .navigationTitle("Señal")
         .refreshable { await store.load() }
         .commonToolbar()
     }
@@ -136,11 +125,11 @@ private struct TriggerRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: trigger.ok ? "checkmark.circle.fill" : "circle")
-                .foregroundStyle(trigger.ok ? .green : .secondary)
+                .foregroundStyle(trigger.ok ? BuyCall.buy.color : M3.onSurfaceVariant)
                 .font(.title3)
             VStack(alignment: .leading, spacing: 2) {
                 Text(trigger.title).font(.subheadline.weight(.semibold))
-                Text(trigger.detail).font(.caption).foregroundStyle(.secondary)
+                Text(trigger.detail).font(.caption).foregroundStyle(M3.onSurfaceVariant)
             }
         }
         .padding(.vertical, 2)
@@ -156,7 +145,7 @@ private struct ScoreHeader: View {
     var body: some View {
         HStack(spacing: 20) {
             ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 12)
+                Circle().stroke(M3.surfaceContainerHigh, lineWidth: 12)
                 Circle()
                     .trim(from: 0, to: score / 100)
                     .stroke(verdict.color, style: StrokeStyle(lineWidth: 12, lineCap: .round))
@@ -170,7 +159,7 @@ private struct ScoreHeader: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(verdict.title)
-                    .font(.title2.bold())
+                    .font(.system(.title2, design: .rounded, weight: .bold))
                     .foregroundStyle(verdict.color)
                 Label(state.title, systemImage: "dollarsign.arrow.circlepath")
                     .font(.subheadline)
@@ -197,7 +186,13 @@ private struct ComponentBar: View {
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
             }
-            ProgressView(value: value, total: max).tint(color)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(M3.surfaceContainerHigh)
+                    Capsule().fill(color).frame(width: geo.size.width * min(1, value / max))
+                }
+            }
+            .frame(height: 8)
         }
     }
 }

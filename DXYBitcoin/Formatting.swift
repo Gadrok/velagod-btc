@@ -25,10 +25,10 @@ enum Fmt {
 extension Verdict {
     var color: Color {
         switch self {
-        case .strongBuy: return .green
-        case .accumulate: return .mint
-        case .neutral: return .orange
-        case .wait: return .red
+        case .strongBuy: return BuyCall.buy.color
+        case .accumulate: return BuyCall.buyGradually.color
+        case .neutral: return BuyCall.waitClose.color
+        case .wait: return BuyCall.wait.color
         }
     }
 }
@@ -44,7 +44,7 @@ extension Regime {
 }
 
 enum Palette {
-    static let dxy = Color.orange
-    static let btc = Color.blue
-    static let buy = Color.green
+    static let dxy = M3.primary
+    static let btc = M3.bitcoin
+    static let buy = BuyCall.buy.color
 }

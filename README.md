@@ -5,6 +5,8 @@ del hilo de @GustavoBolsa / @MengerMindOpnr y convierte el patrón en una señal
 
 ## Pestañas
 
+- **¿Compro?**: la respuesta al grano en cuatro veredictos (Compra, Compra poco a poco, Espera, se acerca, y Espera),
+  con el porqué en tres pilares (dólar, precio de BTC y valoración), qué hacer ahora y una guía de cuándo comprar.
 - **Señal**: puntuación de compra de 0 a 100, veredicto (Compra fuerte, Acumulación, Neutral o Esperar),
   plan de acción y lista de gatillos con los niveles concretos que tienen que romperse
   (por ejemplo, "el DXY tiene que cerrar la semana por debajo de 104,2").
@@ -12,6 +14,9 @@ del hilo de @GustavoBolsa / @MengerMindOpnr y convierte el patrón en una señal
   (rojo: el dólar sube fuerte y BTC cae; gris: el dólar sube fuerte y BTC sube),
   triángulos verdes en las señales históricas y la curva de puntuación. Periodo: todo, 10, 5 o 2 años.
 - **Histórico**: cada señal pasada con su rentabilidad a 26 y 52 semanas y la peor caída posterior.
+
+La primera vez que se abre, la app muestra una introducción, pide permiso para los avisos y hay que aceptar el
+aviso legal. El menú superior da acceso a Ajustes y avisos (con un aviso de prueba), a la introducción y a Acerca de.
 
 ## Modelo (velas semanales)
 
@@ -27,14 +32,16 @@ Los dos umbrales se cambian en Ajustes.
 
 ## Actualización de datos por Internet
 
-Los datos se descargan de Yahoo Finance (`DX-Y.NYB` y `BTC-USD`, velas semanales, sin clave de API) y la app se
+Los datos se descargan de Yahoo Finance (`DX-Y.NYB` y `BTC-USD`, velas semanales pedidas con `period1`/`period2`,
+porque con `range=max` Yahoo devuelve velas mensuales o trimestrales; sin clave de API) y la app se
 actualiza sola:
 
 - al abrirse y cada vez que vuelve a primer plano (si los datos tienen más de 10 minutos);
 - cada 15 minutos mientras está abierta;
 - al recuperar la conexión, si la última descarga falló;
-- en segundo plano (Background App Refresh, aproximadamente cada 2 horas o cuando iOS lo permita) y, si el veredicto
-  pasa a Acumulación o Compra fuerte, si el dólar confirma el giro o si se sale de la zona de compra, envía una notificación;
+- en segundo plano (Background App Refresh, aproximadamente cada 2 horas o cuando iOS lo permita) y envía un aviso
+  si BTC entra o sale de la zona de compra, si se acerca a ella o si el dólar confirma el giro. Los avisos también se
+  muestran con la app abierta y cada tipo se envía como mucho una vez cada 3 días;
 - manualmente, deslizando hacia abajo o con el botón de refrescar.
 
 Sin conexión muestra los últimos datos guardados y un aviso. Para el segundo plano deben estar activadas

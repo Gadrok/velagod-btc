@@ -2,9 +2,12 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(MarketStore.self) private var store
+    @AppStorage(Onboarding.acceptedKey) private var onboardingAccepted = false
 
     var body: some View {
         TabView {
+            NavigationStack { DecisionView() }
+                .tabItem { Label("¿Compro?", systemImage: "checkmark.seal") }
             NavigationStack { SignalView() }
                 .tabItem { Label("Señal", systemImage: "scope") }
             NavigationStack { ChartsView() }
@@ -16,8 +19,8 @@ struct ContentView: View {
             if store.result == nil {
                 if store.isLoading {
                     ProgressView("Descargando DXY y Bitcoin…")
-                        .padding()
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                        .padding(20)
+                        .background(M3.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: M3.corner, style: .continuous))
                 } else if let msg = store.errorMessage {
                     ContentUnavailableView {
                         Label("Sin datos", systemImage: "wifi.exclamationmark")
@@ -25,25 +28,37 @@ struct ContentView: View {
                         Text(msg)
                     } actions: {
                         Button("Reintentar") { Task { await store.load() } }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(M3FilledButtonStyle())
+                            .frame(width: 200)
                     }
-                    .background(Color(.systemBackground))
+                    .background(M3.background)
                 }
             }
+        }
+        .fullScreenCover(isPresented: Binding(get: { !onboardingAccepted }, set: { _ in })) {
+            OnboardingView { onboardingAccepted = true }
         }
     }
 }
 
-/// Barra de herramientas común: refrescar y ajustes.
+/// Barra de herramientas común: menú (ajustes, acerca de, introducción) y refrescar.
 struct CommonToolbar: ViewModifier {
     @Environment(MarketStore.self) private var store
+    @AppStorage(Onboarding.acceptedKey) private var onboardingAccepted = false
     @State private var showSettings = false
+    @State private var showAbout = false
 
     func body(content: Content) -> some View {
         content
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "slider.horizontal.3") }
+                    Menu {
+                        Button { showSettings = true } label: { Label("Ajustes y avisos", systemImage: "slider.horizontal.3") }
+                        Button { onboardingAccepted = false } label: { Label("Ver introducción", systemImage: "sparkles") }
+                        Button { showAbout = true } label: { Label("Acerca de", systemImage: "info.circle") }
+                    } label: {
+                        Image(systemName: "line.3.horizontal")
+                    }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     if store.isLoading {
@@ -53,7 +68,9 @@ struct CommonToolbar: ViewModifier {
                     }
                 }
             }
+            .toolbarBackground(M3.background, for: .navigationBar)
             .sheet(isPresented: $showSettings) { SettingsView().environment(store) }
+            .sheet(isPresented: $showAbout) { AboutView() }
     }
 }
 

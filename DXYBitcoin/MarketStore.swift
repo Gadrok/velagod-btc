@@ -42,7 +42,7 @@ final class MarketStore {
             let fresh = try await MarketUpdater.fetch()
             apply(fresh)
             lastLoadFailed = false
-            if let result { SignalNotifier.evaluate(result) }
+            if let result { await SignalNotifier.evaluate(result) }
         } catch {
             lastLoadFailed = true
             errorMessage = result == nil

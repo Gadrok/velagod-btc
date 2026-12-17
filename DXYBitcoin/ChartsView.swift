@@ -28,11 +28,18 @@ struct ChartsView: View {
                 let signals = result.signals.filter { domain.contains($0.date) }
                 let selected = nearestRow(rows)
 
-                VStack(alignment: .leading, spacing: 16) {
-                    Picker("Periodo", selection: $range) {
-                        ForEach(ChartRange.allCases) { Text($0.rawValue).tag($0) }
+                VStack(alignment: .leading, spacing: 12) {
+                    if let decision = Decision(result: result) {
+                        DecisionPill(decision: decision)
                     }
-                    .pickerStyle(.segmented)
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(ChartRange.allCases) { r in
+                                M3Chip(title: r.rawValue, selected: range == r) { range = r }
+                            }
+                        }
+                    }
 
                     LegendView()
 
@@ -51,12 +58,15 @@ struct ChartsView: View {
 
                     Text("Velas semanales. Bandas rojas: el DXY sube más de un \(Fmt.pct(result.params.strongDollarThreshold, signed: false)) en 26 semanas y BTC cae. Grises: el dólar sube fuerte y BTC sube. Triángulos verdes: señales de compra del modelo. Mantén pulsado un gráfico para ver valores.")
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(M3.onSurfaceVariant)
+                        .padding(.horizontal, 4)
                 }
-                .padding()
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
             }
         }
-        .navigationTitle("DXY vs Bitcoin")
+        .background(M3.background.ignoresSafeArea())
+        .navigationTitle("Gráficos")
         .commonToolbar()
     }
 
@@ -222,11 +232,11 @@ private struct ChartCard<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.subheadline.weight(.semibold))
+            Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(M3.primary)
             content
         }
-        .padding(12)
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+        .padding(16)
+        .background(M3.surfaceContainer, in: RoundedRectangle(cornerRadius: M3.corner, style: .continuous))
     }
 }
 
@@ -268,6 +278,7 @@ private struct SelectionHeader: View {
                 }
             }
             .monospacedDigit()
+            .padding(.horizontal, 4)
         }
     }
 }

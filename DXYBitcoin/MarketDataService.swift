@@ -36,8 +36,11 @@ struct YahooFinanceService {
         components.scheme = "https"
         components.host = host
         components.path = "/v8/finance/chart/\(symbol)"
+        // Con range=max Yahoo ignora el intervalo y devuelve velas mensuales o trimestrales;
+        // con un periodo explícito sí respeta las velas semanales.
         components.queryItems = [
-            URLQueryItem(name: "range", value: "max"),
+            URLQueryItem(name: "period1", value: "0"),
+            URLQueryItem(name: "period2", value: String(Int(Date().timeIntervalSince1970))),
             URLQueryItem(name: "interval", value: "1wk"),
             URLQueryItem(name: "includePrePost", value: "false")
         ]
@@ -60,6 +63,9 @@ struct YahooFinanceService {
               let closes = result.indicators.quote.first?.close else {
             throw MarketDataError.empty(symbol)
         }
+        if let g = result.meta?.dataGranularity, g != "1wk" {
+            throw MarketDataError.badResponse("\(symbol): velas de \(g) en vez de semanales")
+        }
 
         var points: [PricePoint] = []
         points.reserveCapacity(timestamps.count)
@@ -77,7 +83,11 @@ private struct YahooChartResponse: Decodable {
     struct Chart: Decodable {
         let result: [Result]?
     }
+    struct Meta: Decodable {
+        let dataGranularity: String?
+    }
     struct Result: Decodable {
+        let meta: Meta?
         let timestamp: [Int]?
         let indicators: Indicators
     }
