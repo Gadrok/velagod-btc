@@ -36,9 +36,11 @@ final class NotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
 enum SignalNotifier {
     enum Event: String, CaseIterable {
         case enteredBuyZone, upgradedToBuy, approaching, dollarTurned, leftBuyZone
+        case enteredSellZone, upgradedToSell, approachingSell, leftSellZone
     }
 
     private static let callKey = "notifier.lastCall"
+    private static let sellCallKey = "notifier.lastSellCall"
     private static let stateKey = "notifier.lastDollarState"
     private static let sentKey = "notifier.sentDates"
     private static let lastSentKey = "notifier.lastSent"
@@ -62,9 +64,56 @@ enum SignalNotifier {
         return (t, Date(timeIntervalSince1970: ts))
     }
 
-    /// Compara con el último estado guardado y envía un aviso si procede.
+    /// Compara con el último estado guardado y envía los avisos de compra y de venta que procedan.
     @discardableResult
     static func evaluate(_ result: AnalysisResult) async -> Event? {
+        let buy = await evaluateBuy(result)
+        let sell = await evaluateSell(result)
+        return buy ?? sell
+    }
+
+    private static func evaluateSell(_ result: AnalysisResult) async -> Event? {
+        guard let decision = SellDecision(result: result), let row = result.latest else { return nil }
+        let defaults = UserDefaults.standard
+        let previous = defaults.string(forKey: sellCallKey).flatMap(SellCall.init(rawValue:))
+        defaults.set(decision.call.rawValue, forKey: sellCallKey)
+
+        guard let previous, let event = sellEvent(from: previous, to: decision.call) else { return nil }
+        guard !recentlySent(event) else { return nil }
+
+        let score = Int(decision.score.rounded())
+        let market = "BTC \(Fmt.usd(row.btc)), DXY \(Fmt.num(row.dxy))."
+        let target = decision.recommendedPrice.map { " Siguiente precio de venta: \(Fmt.usd($0))." } ?? ""
+        let title: String
+        let body: String
+        switch event {
+        case .enteredSellZone, .upgradedToSell:
+            title = "Momento de vender: \(decision.call.headline.lowercased())"
+            body = "\(decision.call.oneLiner) Puntuación de venta \(score)/100.\(target) \(market)"
+        case .approachingSell:
+            title = "BTC se acerca a la zona de venta"
+            body = "Puntuación de venta \(score)/100; la venta empieza en \(Int(decision.threshold)).\(target) \(market)"
+        default:
+            title = "Ya no es momento de vender"
+            body = "Veredicto: \(decision.call.headline) (\(score)/100). \(market)"
+        }
+        let status = await authorizationStatus()
+        guard status == .authorized || status == .provisional else { return nil }
+        markSent(event, title: title)
+        await notify(title: title, body: body)
+        return event
+    }
+
+    /// Qué aviso de venta corresponde a un cambio de veredicto (pura).
+    static func sellEvent(from previous: SellCall, to current: SellCall) -> Event? {
+        if current.isSell && !previous.isSell { return .enteredSellZone }
+        if current == .sell && previous == .sellGradually { return .upgradedToSell }
+        if !current.isSell && previous.isSell { return .leftSellZone }
+        if current == .watch && previous == .hold { return .approachingSell }
+        return nil
+    }
+
+    private static func evaluateBuy(_ result: AnalysisResult) async -> Event? {
         guard let decision = Decision(result: result),
               let row = result.latest, let comps = row.components else { return nil }
         let defaults = UserDefaults.standard
@@ -93,7 +142,7 @@ enum SignalNotifier {
         case .dollarTurned:
             title = "El dólar gira tras su rally"
             body = "Es la señal que suele preceder a los suelos de BTC. Veredicto: \(decision.call.headline) (\(score)/100). \(market)"
-        case .leftBuyZone:
+        case .leftBuyZone, .enteredSellZone, .upgradedToSell, .approachingSell, .leftSellZone:
             title = "Ya no es momento de comprar"
             body = "Veredicto: \(decision.call.headline) (\(score)/100). \(market)"
         }
@@ -117,8 +166,8 @@ enum SignalNotifier {
 
     /// Aviso de prueba, con unos segundos de retraso para poder salir de la app y verlo.
     static func sendTest() async {
-        await notify(title: "Aviso de prueba de DXY·BTC",
-                     body: "Los avisos funcionan. Te escribiremos cuando cambie el veredicto de compra.",
+        await notify(title: "Aviso de prueba de Belagov",
+                     body: "Los avisos funcionan. Te escribiremos cuando cambie el veredicto de compra o de venta.",
                      delay: 5)
     }
 

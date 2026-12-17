@@ -63,9 +63,9 @@ struct OnboardingView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
                 .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
         } title: {
-            "Bienvenido a DXY·BTC"
+            "Bienvenido a Belagov"
         } text: {
-            "Te dice, al grano, si es buen momento para comprar Bitcoin o si conviene esperar, según el comportamiento del dólar."
+            "Te dice, al grano, si es buen momento para comprar Bitcoin, para vender o para esperar, según el dólar y la liquidez."
         }
     }
 
@@ -75,10 +75,11 @@ struct OnboardingView: View {
         } title: {
             "Cómo funciona"
         } text: {
-            "Históricamente, los suelos de Bitcoin han llegado cuando el dólar (índice DXY) termina una subida fuerte y gira a la baja. La app descarga cada semana los datos del DXY y de BTC y puntúa de 0 a 100 si se repite ese patrón."
+            "Bitcoin sube cuando sobra liquidez y sufre cuando se retira. Los suelos han llegado cuando el dólar (DXY) termina una subida fuerte y gira a la baja; los techos, con BTC caro y eufórico mientras el dólar se endurece y la Fed drena liquidez. La app puntúa de 0 a 100 la compra y la venta y te da precios de venta."
         } extra: {
             VStack(alignment: .leading, spacing: 10) {
                 feature("checkmark.seal", "¿Compro?", "La respuesta directa: comprar o esperar.")
+                feature("chart.line.downtrend.xyaxis", "¿Vendo?", "Cuándo y a qué precio recoger beneficios.")
                 feature("scope", "Señal", "La puntuación y los gatillos en detalle.")
                 feature("chart.xyaxis.line", "Gráficos", "DXY frente a BTC con las zonas de compra.")
                 feature("clock.arrow.circlepath", "Histórico", "Cómo funcionaron las señales pasadas.")
@@ -94,7 +95,7 @@ struct OnboardingView: View {
         } title: {
             "Avisos"
         } text: {
-            "La app comprueba los datos en segundo plano y te avisa cuando pasa a zona de compra, cuando el dólar confirma el giro o cuando deja de ser momento de comprar."
+            "La app comprueba los datos en segundo plano y te avisa cuando pasa a zona de compra o de venta, cuando el dólar confirma el giro o cuando deja de ser momento de comprar o vender."
         } extra: {
             if notificationsAnswered {
                 Label("Preferencia guardada. Puedes cambiarla en Ajustes.", systemImage: "checkmark.circle.fill")
@@ -125,7 +126,7 @@ struct OnboardingView: View {
         } title: {
             "Antes de empezar"
         } text: {
-            "DXY·BTC es una herramienta de análisis personal. Se basa en una relación histórica con pocos ciclos que puede dejar de cumplirse. No es asesoramiento financiero: las decisiones de inversión son tuyas."
+            "Belagov es una herramienta de análisis personal. Se basa en una relación histórica con pocos ciclos que puede dejar de cumplirse. No es asesoramiento financiero: las decisiones de inversión son tuyas."
         } extra: {
             Toggle(isOn: $understood) {
                 Text("He leído y entiendo que no es asesoramiento financiero")

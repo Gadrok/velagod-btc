@@ -26,7 +26,7 @@ struct AboutView: View {
                         .frame(width: 96, height: 96)
                         .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
                         .shadow(color: .black.opacity(0.15), radius: 10, y: 5)
-                    Text("DXY·BTC")
+                    Text("Belagov")
                         .font(.system(.title, design: .rounded, weight: .bold))
                     Text("Versión \(AppInfo.version)")
                         .font(.footnote)
@@ -48,7 +48,7 @@ struct AboutView: View {
                                 .foregroundStyle(M3.onSurfaceVariant)
                         }
                     }
-                    Text("App diseñada y desarrollada por \(AppInfo.creatorName) para seguir la relación entre el dólar y Bitcoin y detectar buenos momentos de compra.")
+                    Text("App diseñada y desarrollada por \(AppInfo.creatorName) para seguir la relación entre el dólar, la liquidez y Bitcoin, y detectar buenos momentos de compra y de venta.")
                         .font(.callout)
                     Link(destination: AppInfo.profileURL) {
                         Label("Perfil de GitHub", systemImage: "arrow.up.right.square")
@@ -57,9 +57,9 @@ struct AboutView: View {
                 }
 
                 M3Card(title: "Sobre la app", systemImage: "info.circle") {
-                    Text("Reproduce los gráficos DXY vs Bitcoin popularizados por @GustavoBolsa y @MengerMindOpnr y convierte el patrón en una señal de compra semanal.")
+                    Text("Reproduce los gráficos DXY vs Bitcoin popularizados por @GustavoBolsa y @MengerMindOpnr y convierte el patrón en señales semanales de compra y de venta, con precios de venta recomendados.")
                         .font(.callout)
-                    InfoRow(label: "Datos", value: "Yahoo Finance")
+                    InfoRow(label: "Datos", value: "Yahoo Finance y FRED (Fed)")
                     InfoRow(label: "Frecuencia", value: "Velas semanales")
                     Link(destination: AppInfo.repoURL) {
                         Label("Código fuente", systemImage: "chevron.left.forwardslash.chevron.right")

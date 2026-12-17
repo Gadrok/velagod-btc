@@ -8,6 +8,8 @@ struct ContentView: View {
         TabView {
             NavigationStack { DecisionView() }
                 .tabItem { Label("¿Compro?", systemImage: "checkmark.seal") }
+            NavigationStack { SellView() }
+                .tabItem { Label("¿Vendo?", systemImage: "chart.line.downtrend.xyaxis") }
             NavigationStack { SignalView() }
                 .tabItem { Label("Señal", systemImage: "scope") }
             NavigationStack { ChartsView() }
@@ -18,7 +20,7 @@ struct ContentView: View {
         .overlay {
             if store.result == nil {
                 if store.isLoading {
-                    ProgressView("Descargando DXY y Bitcoin…")
+                    ProgressView("Descargando dólar, liquidez y Bitcoin…")
                         .padding(20)
                         .background(M3.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: M3.corner, style: .continuous))
                 } else if let msg = store.errorMessage {

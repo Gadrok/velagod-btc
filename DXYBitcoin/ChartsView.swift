@@ -26,11 +26,16 @@ struct ChartsView: View {
                 let domain = xDomain(rows)
                 let segments = visibleSegments(result.segments, in: domain)
                 let signals = result.signals.filter { domain.contains($0.date) }
+                let sellSignals = result.sellSignals.filter { domain.contains($0.date) }
+                let hasLiquidity = rows.contains { $0.netLiquidity != nil }
                 let selected = nearestRow(rows)
 
                 VStack(alignment: .leading, spacing: 12) {
                     if let decision = Decision(result: result) {
                         DecisionPill(decision: decision)
+                    }
+                    if let sell = SellDecision(result: result) {
+                        SellPill(decision: sell)
                     }
 
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -49,14 +54,21 @@ struct ChartsView: View {
                         dxyChart(rows: rows, segments: segments, domain: domain, selected: selected)
                     }
                     ChartCard(title: "Bitcoin (USD, escala log)") {
-                        btcChart(rows: rows, segments: segments, signals: signals, domain: domain, selected: selected)
+                        btcChart(rows: rows, segments: segments, signals: signals, sellSignals: sellSignals,
+                                 domain: domain, selected: selected)
                     }
-                    ChartCard(title: "Puntuación de compra (0 a 100)") {
+                    if hasLiquidity {
+                        ChartCard(title: "Liquidez neta de la Fed (billones de $)") {
+                            liquidityChart(rows: rows, segments: segments, domain: domain, selected: selected)
+                        }
+                    }
+                    ChartCard(title: "Puntuación de compra y de venta (0 a 100)") {
                         scoreChart(rows: rows, segments: segments, domain: domain,
-                                   threshold: result.params.buyThreshold, selected: selected)
+                                   threshold: result.params.buyThreshold,
+                                   sellThreshold: result.params.sellThreshold, selected: selected)
                     }
 
-                    Text("Velas semanales. Bandas rojas: el DXY sube más de un \(Fmt.pct(result.params.strongDollarThreshold, signed: false)) en 26 semanas y BTC cae. Grises: el dólar sube fuerte y BTC sube. Triángulos verdes: señales de compra del modelo. Mantén pulsado un gráfico para ver valores.")
+                    Text("Velas semanales. Bandas rojas: el DXY sube más de un \(Fmt.pct(result.params.strongDollarThreshold, signed: false)) en 26 semanas y BTC cae. Grises: el dólar sube fuerte y BTC sube. Triángulos verdes: señales de compra; rojos hacia abajo: señales de venta. Liquidez neta: balance de la Fed menos cuenta del Tesoro y repos inversos. Mantén pulsado un gráfico para ver valores.")
                         .font(.caption)
                         .foregroundStyle(M3.onSurfaceVariant)
                         .padding(.horizontal, 4)
@@ -98,7 +110,7 @@ struct ChartsView: View {
         .frame(height: 190)
     }
 
-    private func btcChart(rows: [AnalysisRow], segments: [RegimeSegment], signals: [BuySignal], domain: ClosedRange<Date>, selected: AnalysisRow?) -> some View {
+    private func btcChart(rows: [AnalysisRow], segments: [RegimeSegment], signals: [BuySignal], sellSignals: [SellSignal], domain: ClosedRange<Date>, selected: AnalysisRow?) -> some View {
         let values = rows.map(\.btc)
         let lo = (values.min() ?? 100) * 0.8
         let hi = (values.max() ?? 100_000) * 1.25
@@ -118,6 +130,14 @@ struct ChartsView: View {
                     .symbol(.triangle)
                     .symbolSize(90)
                     .foregroundStyle(Palette.buy)
+            }
+            ForEach(sellSignals) { s in
+                PointMark(x: .value("Fecha", s.date), y: .value("BTC", s.btcPrice))
+                    .symbol {
+                        Image(systemName: "arrowtriangle.down.fill")
+                            .font(.system(size: 11))
+                            .foregroundStyle(Palette.sell)
+                    }
             }
             if let s = selected {
                 RuleMark(x: .value("Fecha", s.date)).foregroundStyle(Color.secondary.opacity(0.6))
@@ -139,7 +159,34 @@ struct ChartsView: View {
         .frame(height: 220)
     }
 
-    private func scoreChart(rows: [AnalysisRow], segments: [RegimeSegment], domain: ClosedRange<Date>, threshold: Double, selected: AnalysisRow?) -> some View {
+    private func liquidityChart(rows: [AnalysisRow], segments: [RegimeSegment], domain: ClosedRange<Date>, selected: AnalysisRow?) -> some View {
+        let points = rows.filter { $0.netLiquidity != nil }
+        let values = points.compactMap(\.netLiquidity).map { $0 / 1_000 }
+        let lo = (values.min() ?? 0) * 0.95
+        let hi = (values.max() ?? 10) * 1.05
+        return Chart {
+            ForEach(segments) { seg in
+                RectangleMark(xStart: .value("Inicio", seg.start), xEnd: .value("Fin", seg.end))
+                    .foregroundStyle(seg.regime.color)
+            }
+            ForEach(points) { r in
+                LineMark(x: .value("Fecha", r.date), y: .value("Liquidez", (r.netLiquidity ?? 0) / 1_000),
+                         series: .value("Serie", "Liquidez"))
+                    .foregroundStyle(Palette.liquidity)
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+            }
+            if let s = selected {
+                RuleMark(x: .value("Fecha", s.date)).foregroundStyle(Color.secondary.opacity(0.6))
+            }
+        }
+        .chartXScale(domain: domain)
+        .chartYScale(domain: lo...max(hi, lo + 0.1))
+        .chartXSelection(value: $selection)
+        .chartPlotStyle { $0.clipped() }
+        .frame(height: 160)
+    }
+
+    private func scoreChart(rows: [AnalysisRow], segments: [RegimeSegment], domain: ClosedRange<Date>, threshold: Double, sellThreshold: Double, selected: AnalysisRow?) -> some View {
         let scored = rows.filter { $0.score != nil }
         return Chart {
             ForEach(segments) { seg in
@@ -153,6 +200,17 @@ struct ChartsView: View {
                     .foregroundStyle(Palette.buy)
                     .lineStyle(StrokeStyle(lineWidth: 1.2))
             }
+            ForEach(scored) { r in
+                LineMark(x: .value("Fecha", r.date), y: .value("Venta", r.sellScore ?? 0), series: .value("Serie", "Venta"))
+                    .foregroundStyle(Palette.sell)
+                    .lineStyle(StrokeStyle(lineWidth: 1.2))
+            }
+            RuleMark(y: .value("Umbral venta", sellThreshold))
+                .foregroundStyle(Palette.sell.opacity(0.8))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [2, 3]))
+                .annotation(position: .top, alignment: .trailing) {
+                    Text("Venta ≥ \(Int(sellThreshold))").font(.caption2).foregroundStyle(Palette.sell)
+                }
             RuleMark(y: .value("Umbral", threshold))
                 .foregroundStyle(.green.opacity(0.8))
                 .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -245,6 +303,7 @@ private struct LegendView: View {
         HStack(spacing: 14) {
             swatch(Palette.dxy, "DXY")
             swatch(Palette.btc, "BTC")
+            swatch(Palette.liquidity, "Liquidez")
             swatch(Regime.dollarUpBTCDown.color, "$ ↑ y BTC ↓")
             swatch(Regime.dollarUpBTCUp.color, "$ ↑ y BTC ↑")
         }
@@ -273,7 +332,10 @@ private struct SelectionHeader: View {
                 VStack(alignment: .trailing) {
                     Text("DXY \(Fmt.num(r.dxy))").font(.subheadline).foregroundStyle(Palette.dxy)
                     if let s = r.score {
-                        Text("Puntuación \(Int(s.rounded()))").font(.subheadline).foregroundStyle(Palette.buy)
+                        Text("Compra \(Int(s.rounded()))").font(.subheadline).foregroundStyle(Palette.buy)
+                    }
+                    if let s = r.sellScore {
+                        Text("Venta \(Int(s.rounded()))").font(.subheadline).foregroundStyle(Palette.sell)
                     }
                 }
             }

@@ -23,6 +23,7 @@ enum SignalEngine {
         let n = input.count
         let dxy = input.map(\.dxy)
         let btc = input.map(\.btc)
+        let liq = input.map(\.liquidity)
 
         var rows: [AnalysisRow] = []
         rows.reserveCapacity(n)
@@ -32,6 +33,7 @@ enum SignalEngine {
         var ath = 1_000.0
 
         for i in 0..<n {
+            let athBefore = ath
             ath = max(ath, btc[i])
             let drawdown = ath > 0 ? 1 - btc[i] / ath : 0
 
@@ -56,7 +58,16 @@ enum SignalEngine {
                 ? mean(btc, endingAt: i, window: min(longSMAWindow, i + 1))
                 : nil
 
+            let liqChange: Double? = {
+                let w = SellEngine.liquidityWindow
+                guard i >= w, let now = liq[i], let before = liq[i - w], before > 0 else { return nil }
+                return now / before - 1
+            }()
+            let sma20 = mean(btc, endingAt: i, window: 20)
+
             var components: ScoreComponents?
+            var sellContext: SellContext?
+            var sell: SellComponents?
             if i >= minHistory, let sma13, let dxyChg, let btcChg, let peak52, let longSMA {
                 let offPeak = max(0, 1 - dxy[i] / peak52)
                 let below = dxy[i] < sma13
@@ -94,6 +105,17 @@ enum SignalEngine {
                     momentum: momScore,
                     dollarState: state
                 )
+
+                let window = min(longSMAWindow, i + 1)
+                let ctx = SellContext(
+                    liquidityPoints: SellEngine.liquidityPoints(state: state, liquidityChange: liqChange),
+                    athBefore: athBefore,
+                    btc26wAgo: btc[i - changeWindow],
+                    longSMASumExcl: btc[(i - window + 1)..<i].reduce(0, +),
+                    longSMAWindow: window
+                )
+                sellContext = ctx
+                sell = SellEngine.components(price: btc[i], ctx: ctx)
             }
 
             rows.append(AnalysisRow(
@@ -110,7 +132,12 @@ enum SignalEngine {
                 btcDrawdown: drawdown,
                 btcLongSMA: longSMA,
                 regime: regime,
-                components: components
+                components: components,
+                netLiquidity: liq[i],
+                liquidityChange13w: liqChange,
+                btcSMA20: sma20,
+                sellContext: sellContext,
+                sell: sell
             ))
         }
 
@@ -118,6 +145,7 @@ enum SignalEngine {
             rows: rows,
             segments: segments(from: rows),
             signals: signals(from: rows, threshold: params.buyThreshold),
+            sellSignals: SellEngine.signals(from: rows, threshold: params.sellThreshold),
             correlation52w: correlation(dxy: dxy, btc: btc, window: 52),
             params: params
         )

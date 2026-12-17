@@ -25,10 +25,14 @@ struct SettingsView: View {
                         Text("Umbral de compra: \(Int(draft.buyThreshold)) puntos")
                         Slider(value: $draft.buyThreshold, in: 40...85, step: 1)
                     }
+                    VStack(alignment: .leading) {
+                        Text("Umbral de venta: \(Int(draft.sellThreshold)) puntos")
+                        Slider(value: $draft.sellThreshold, in: 40...85, step: 1)
+                    }
                 } header: {
                     Text("Parámetros")
                 } footer: {
-                    Text("Un umbral de dólar más bajo marca más bandas rojas. Un umbral de compra más alto da menos señales y más tardías, pero más selectivas.")
+                    Text("Un umbral de dólar más bajo marca más bandas rojas. Un umbral de compra más alto da menos señales y más tardías, pero más selectivas. Un umbral de venta más bajo vende antes (más seguro, pero puede dejar subida por el camino); más alto, espera a más euforia.")
                 }
 
                 Section("Cómo se calcula la puntuación") {
@@ -36,6 +40,14 @@ struct SettingsView: View {
                     explanation("Caída de BTC desde máximos (30)", "Proporcional hasta un 70 % de caída, la profundidad típica de los suelos de 2015, 2018 y 2022.")
                     explanation("Valoración (20)", "Precio frente a la media de 200 semanas: completo en 1x o menos, cero en 2x o más.")
                     explanation("Castigo reciente (15)", "Caída de BTC en 26 semanas; completo con un 40 % o más.")
+                }
+
+                Section("Cómo se calcula la puntuación de venta") {
+                    explanation("Liquidez (35)", "Dólar (20): sube con fuerza, 20; firme, 14; neutral, 7; bajando, 0. Liquidez neta de la Fed (15): balance menos cuenta del Tesoro y repos inversos; completo si cae un 5 % o más en 13 semanas, cero si sube un 2 % o más. Sin datos de la Fed, el dólar puntúa sobre 35.")
+                    explanation("Valoración (30)", "Precio frente a la media de 200 semanas: cero en 1,5x, completo en 2,8x o más.")
+                    explanation("Cerca de máximos (15)", "Completo a un 5 % o menos del máximo histórico; cero a un 25 % o más.")
+                    explanation("Euforia (20)", "Subida de BTC en 26 semanas: cero con un 20 %, completo con un 100 % o más.")
+                    explanation("Precio de venta recomendado", "El precio al que la puntuación de venta llegaría al umbral (primer tramo), al umbral + 10 (segundo) y al umbral + 20 (tercero), con el dólar y la liquidez de esta semana.")
                 }
 
                 Section {
@@ -105,7 +117,7 @@ struct SettingsView: View {
         } header: {
             Text("Avisos")
         } footer: {
-            Text("Recibirás un aviso cuando BTC entre o salga de la zona de compra, cuando se acerque a ella o cuando el dólar gire tras su rally. Cada tipo de aviso se envía como mucho una vez cada 3 días. Para que lleguen con la app cerrada, activa también Ajustes del iPhone › General › Actualización en segundo plano.")
+            Text("Recibirás un aviso cuando BTC entre o salga de la zona de compra o de venta, cuando se acerque a ellas o cuando el dólar gire tras su rally. Cada tipo de aviso se envía como mucho una vez cada 3 días. Para que lleguen con la app cerrada, activa también Ajustes del iPhone › General › Actualización en segundo plano.")
         }
     }
 

@@ -11,6 +11,8 @@ struct WeekRow: Hashable {
     let date: Date
     let dxy: Double
     let btc: Double
+    /// Liquidez neta de la Fed en miles de millones de USD (balance − TGA − repos inversos), si hay datos.
+    var liquidity: Double? = nil
 }
 
 /// Régimen del dólar, igual que las bandas del gráfico de referencia.
@@ -71,8 +73,16 @@ struct AnalysisRow: Identifiable, Hashable {
     let btcLongSMA: Double?     // media 200 semanas (o la disponible si hay menos historia)
     let regime: Regime
     let components: ScoreComponents?
+    /// Liquidez neta de la Fed (miles de millones de USD) y su variación en 13 semanas.
+    let netLiquidity: Double?
+    let liquidityChange13w: Double?
+    let btcSMA20: Double?
+    /// Datos fijos de la semana para recalcular la puntuación de venta a otro precio.
+    let sellContext: SellContext?
+    let sell: SellComponents?
 
     var score: Double? { components?.total }
+    var sellScore: Double? { sell?.total }
 }
 
 struct RegimeSegment: Identifiable, Hashable {
@@ -123,14 +133,32 @@ enum Verdict: String {
     }
 }
 
+/// Señal histórica de venta: primera semana en que la puntuación de venta supera el umbral.
+struct SellSignal: Identifiable, Hashable {
+    var id: Date { date }
+    let date: Date
+    let btcPrice: Double
+    let dxy: Double
+    let score: Double
+    let return26w: Double?
+    let return52w: Double?
+    /// Máximo posterior en 52 semanas: cuánto recorrido quedaba tras la señal.
+    let maxPriceNext52w: Double?
+    /// Mínimo posterior en 52 semanas: la caída que se evitaba vendiendo.
+    let minPriceNext52w: Double?
+}
+
 struct AnalysisResult {
     let rows: [AnalysisRow]
     let segments: [RegimeSegment]
     let signals: [BuySignal]
+    let sellSignals: [SellSignal]
     let correlation52w: Double?
     let params: EngineParams
 
     var latest: AnalysisRow? { rows.last(where: { $0.components != nil }) }
+    /// Hay datos de liquidez de la Fed en la última semana.
+    var hasLiquidity: Bool { latest?.liquidityChange13w != nil }
 }
 
 struct EngineParams: Equatable, Codable {
@@ -138,8 +166,20 @@ struct EngineParams: Equatable, Codable {
     var strongDollarThreshold: Double = 0.04
     /// Puntuación a partir de la cual se considera zona de compra.
     var buyThreshold: Double = 60
+    /// Puntuación de venta a partir de la cual se considera zona de venta.
+    var sellThreshold: Double = 60
 
     private static let key = "engineParams"
+
+    init() {}
+
+    // Decodificación tolerante: los ajustes guardados por versiones anteriores no tienen sellThreshold.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        strongDollarThreshold = try c.decodeIfPresent(Double.self, forKey: .strongDollarThreshold) ?? 0.04
+        buyThreshold = try c.decodeIfPresent(Double.self, forKey: .buyThreshold) ?? 60
+        sellThreshold = try c.decodeIfPresent(Double.self, forKey: .sellThreshold) ?? 60
+    }
 
     static func stored() -> EngineParams {
         guard let data = UserDefaults.standard.data(forKey: key),

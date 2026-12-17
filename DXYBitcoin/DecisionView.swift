@@ -102,11 +102,14 @@ struct ScoreScale: View {
     let score: Double
     let threshold: Double
     let color: Color
+    var title = "Puntuación"
+    var lowLabel = "Esperar"
+    var highLabel: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
-                Text("Puntuación").font(.caption).foregroundStyle(M3.onSurfaceVariant)
+                Text(title).font(.caption).foregroundStyle(M3.onSurfaceVariant)
                 Spacer()
                 Text("\(Int(score.rounded())) / 100").font(.caption.weight(.semibold)).monospacedDigit()
             }
@@ -123,9 +126,9 @@ struct ScoreScale: View {
             }
             .frame(height: 10)
             HStack {
-                Text("Esperar").font(.caption2).foregroundStyle(M3.onSurfaceVariant)
+                Text(lowLabel).font(.caption2).foregroundStyle(M3.onSurfaceVariant)
                 Spacer()
-                Text("Comprar desde \(Int(threshold))").font(.caption2).foregroundStyle(M3.onSurfaceVariant)
+                Text(highLabel ?? "Comprar desde \(Int(threshold))").font(.caption2).foregroundStyle(M3.onSurfaceVariant)
             }
         }
     }
