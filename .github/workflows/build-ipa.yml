@@ -1,0 +1,62 @@
+name: Compilar DXYBitcoin (.ipa)
+
+on:
+  push:
+    branches: ['main', 'claude/**']
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: dxybitcoin-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versión de Xcode
+        run: xcodebuild -version
+
+      - name: Compilar (sin firmar)
+        run: |
+          set -o pipefail
+          xcodebuild -project DXYBitcoin.xcodeproj -target DXYBitcoin \
+            -configuration Release -sdk iphoneos \
+            SYMROOT="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build.log
+
+      - name: Mostrar errores de compilación
+        if: failure()
+        run: |
+          grep -E "(error|warning: .*deprecated):" build.log | sort -u | head -60 | while IFS= read -r l; do
+            echo "::error::$l"
+          done
+
+      - name: Empaquetar .ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Release-iphoneos/DXYBitcoin.app Payload/
+          zip -qry DXYBitcoin.ipa Payload
+          ls -lh DXYBitcoin.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DXYBitcoin-ipa
+          path: DXYBitcoin.ipa
+
+      - name: Publicar en Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete dxybitcoin-latest --yes --cleanup-tag || true
+          gh release create dxybitcoin-latest DXYBitcoin.ipa \
+            --prerelease --target "${{ github.sha }}" \
+            --title "DXY·BTC (última compilación)" \
+            --notes "IPA sin firmar. Instálalo con Sideloadly o AltStore, que lo firman con tu Apple ID. Commit ${{ github.sha }}."
